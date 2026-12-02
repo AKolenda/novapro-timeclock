@@ -1,0 +1,17 @@
+{
+ "doctype": "Report",
+ "name": "Timeclock Hours",
+ "report_name": "Timeclock Hours",
+ "ref_doctype": "Employee Checkin",
+ "report_type": "Script Report",
+ "is_standard": "Yes",
+ "module": "NovaPro Timeclock",
+ "add_total_row": 1,
+ "disabled": 0,
+ "prepared_report": 0,
+ "creation": "2026-12-02 12:00:00.000000",
+ "modified": "2026-12-02 12:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "roles": [{"role": "System Manager"}, {"role": "Time Approver"}, {"role": "HR Manager"}]
+}

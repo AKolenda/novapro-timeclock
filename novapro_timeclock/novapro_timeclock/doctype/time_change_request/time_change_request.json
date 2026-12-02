@@ -1,0 +1,180 @@
+{
+ "doctype": "DocType",
+ "name": "Time Change Request",
+ "module": "NovaPro Timeclock",
+ "autoname": "TCR-.YYYY.-.#####",
+ "engine": "InnoDB",
+ "track_changes": 1,
+ "title_field": "employee_name",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "field_order": [
+  "employee",
+  "employee_name",
+  "date",
+  "request_type",
+  "column_break_1",
+  "status",
+  "approver",
+  "section_time",
+  "log_type",
+  "checkin",
+  "original_time",
+  "requested_time",
+  "extra_hours",
+  "reason",
+  "section_decision",
+  "decided_by",
+  "decided_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "options": "Employee",
+   "label": "Employee",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "label": "Employee Name",
+   "fetch_from": "employee.employee_name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "request_type",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "Time Correction\nOvertime",
+   "default": "Time Correction",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Pending\nApproved\nRejected",
+   "default": "Pending",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "approver",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Approver",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_time",
+   "fieldtype": "Section Break",
+   "label": "Time"
+  },
+  {
+   "fieldname": "log_type",
+   "fieldtype": "Select",
+   "label": "Punch",
+   "options": "IN\nOUT",
+   "reqd": 1
+  },
+  {
+   "fieldname": "checkin",
+   "fieldtype": "Link",
+   "options": "Employee Checkin",
+   "label": "Punch Being Changed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "original_time",
+   "fieldtype": "Datetime",
+   "label": "Punched Time",
+   "read_only": 1,
+   "description": "For overtime, the shift end."
+  },
+  {
+   "fieldname": "requested_time",
+   "fieldtype": "Datetime",
+   "label": "Requested Time",
+   "reqd": 1,
+   "description": "For overtime, the approver can change this before approving to approve part of the time."
+  },
+  {
+   "fieldname": "extra_hours",
+   "fieldtype": "Float",
+   "label": "Overtime Hours",
+   "read_only": 1,
+   "precision": "2",
+   "depends_on": "eval:doc.request_type=='Overtime'"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason / What I worked on"
+  },
+  {
+   "fieldname": "section_decision",
+   "fieldtype": "Section Break",
+   "label": "Decision"
+  },
+  {
+   "fieldname": "decided_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Decided By",
+   "read_only": 1
+  },
+  {
+   "fieldname": "decided_on",
+   "fieldtype": "Datetime",
+   "label": "Decided On",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Time Approver",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Employee",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "creation": "2026-12-02 12:00:00.000000",
+ "modified": "2026-12-02 12:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator"
+}

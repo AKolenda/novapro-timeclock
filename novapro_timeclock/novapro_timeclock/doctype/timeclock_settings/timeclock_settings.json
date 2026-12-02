@@ -1,0 +1,105 @@
+{
+ "doctype": "DocType",
+ "name": "Timeclock Settings",
+ "module": "NovaPro Timeclock",
+ "issingle": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "shift_section",
+  "shift_start",
+  "shift_end",
+  "column_break_shift",
+  "start_buffer_minutes",
+  "overtime_grace_minutes",
+  "approval_section",
+  "approver",
+  "qr_section",
+  "shop_networks",
+  "qr_token"
+ ],
+ "fields": [
+  {
+   "fieldname": "shift_section",
+   "fieldtype": "Section Break",
+   "label": "Shift"
+  },
+  {
+   "fieldname": "shift_start",
+   "fieldtype": "Time",
+   "label": "Shift Start",
+   "reqd": 1,
+   "default": "07:00:00"
+  },
+  {
+   "fieldname": "shift_end",
+   "fieldtype": "Time",
+   "label": "Shift End",
+   "reqd": 1,
+   "default": "15:30:00"
+  },
+  {
+   "fieldname": "column_break_shift",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "start_buffer_minutes",
+   "fieldtype": "Int",
+   "label": "Paid Time Starts This Many Minutes After Punch-In",
+   "default": "5",
+   "description": "Paid time never starts before Shift Start."
+  },
+  {
+   "fieldname": "overtime_grace_minutes",
+   "fieldtype": "Int",
+   "label": "Overtime Grace (Minutes)",
+   "default": "5",
+   "description": "A punch-out within this many minutes after Shift End counts as Shift End. Later punch-outs ask the approver to approve the extra time."
+  },
+  {
+   "fieldname": "approval_section",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "fieldname": "approver",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Approver",
+   "description": "Approves overtime and time changes. Give this user the Time Approver role."
+  },
+  {
+   "fieldname": "qr_section",
+   "fieldtype": "Section Break",
+   "label": "Shop QR Punch"
+  },
+  {
+   "fieldname": "shop_networks",
+   "fieldtype": "Small Text",
+   "label": "Shop Networks",
+   "description": "QR punches are accepted only from these addresses. One IP or range per line, for example 192.168.6.0/24."
+  },
+  {
+   "fieldname": "qr_token",
+   "fieldtype": "Data",
+   "label": "QR Code",
+   "read_only": 1,
+   "description": "Printed QR codes link to /hrms/qr-punch?t= followed by this code. Changing it means reprinting the QR code."
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Time Approver",
+   "read": 1
+  }
+ ],
+ "creation": "2026-12-02 12:00:00.000000",
+ "modified": "2026-12-02 12:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator"
+}
