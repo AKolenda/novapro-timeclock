@@ -20,10 +20,10 @@ def columns():
 		{"fieldname": "date", "label": _("Date"), "fieldtype": "Date", "width": 100},
 		{"fieldname": "employee", "label": _("Employee"), "fieldtype": "Link", "options": "Employee", "width": 120},
 		{"fieldname": "employee_name", "label": _("Name"), "fieldtype": "Data", "width": 170},
-		{"fieldname": "punch_in", "label": _("In"), "fieldtype": "Time", "width": 80},
-		{"fieldname": "punch_out", "label": _("Out"), "fieldtype": "Time", "width": 80},
-		{"fieldname": "paid_from", "label": _("Paid From"), "fieldtype": "Time", "width": 90},
-		{"fieldname": "paid_to", "label": _("Paid To"), "fieldtype": "Time", "width": 90},
+		{"fieldname": "punch_in", "label": _("In"), "fieldtype": "Data", "width": 80},
+		{"fieldname": "punch_out", "label": _("Out"), "fieldtype": "Data", "width": 80},
+		{"fieldname": "paid_from", "label": _("Paid From"), "fieldtype": "Data", "width": 90},
+		{"fieldname": "paid_to", "label": _("Paid To"), "fieldtype": "Data", "width": 90},
 		{"fieldname": "regular_hours", "label": _("Regular Hrs"), "fieldtype": "Float", "precision": 2, "width": 100},
 		{"fieldname": "overtime_hours", "label": _("Approved OT Hrs"), "fieldtype": "Float", "precision": 2, "width": 120},
 		{"fieldname": "pending_overtime", "label": _("OT Awaiting Approval"), "fieldtype": "Float", "precision": 2, "width": 140},
@@ -31,6 +31,10 @@ def columns():
 		{"fieldname": "method", "label": _("Punched By"), "fieldtype": "Data", "width": 110},
 		{"fieldname": "note", "label": _("What They Worked On"), "fieldtype": "Small Text", "width": 320},
 	]
+
+
+def clock(dt):
+	return dt.strftime("%I:%M %p").lstrip("0").lower() if dt else None
 
 
 def hours(delta):
@@ -74,8 +78,8 @@ def rows(from_date, to_date, employee=None):
 			"date": day,
 			"employee": emp,
 			"employee_name": logs[0].employee_name,
-			"punch_in": first_in.time() if first_in else None,
-			"punch_out": last_out.time() if last_out else None,
+			"punch_in": clock(first_in),
+			"punch_out": clock(last_out),
 			"method": ", ".join(sorted({p.punch_method for p in logs if p.punch_method})),
 			"note": "\n".join(p.daily_note for p in logs if p.daily_note),
 			"regular_hours": 0,
@@ -85,7 +89,7 @@ def rows(from_date, to_date, employee=None):
 		if first_in and last_out and last_out > first_in:
 			paid_from = max(first_in + buffer, start)
 			paid_to = min(last_out, end) if last_out <= end + grace else end
-			row["paid_from"], row["paid_to"] = paid_from.time(), paid_to.time()
+			row["paid_from"], row["paid_to"] = clock(paid_from), clock(paid_to)
 			row["regular_hours"] = hours(paid_to - paid_from)
 			if last_out > end + grace:
 				req = overtime.get((emp, day))
