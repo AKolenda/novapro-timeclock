@@ -48,6 +48,22 @@ def setup():
 		"Custom DocPerm", filters={"parent": "Employee Checkin", "role": "Employee"}, pluck="name"
 	):
 		frappe.db.set_value("Custom DocPerm", name, {"write": 0, "delete": 0, "cancel": 0, "amend": 0})
+	# The approver reads every punch (for the Timeclock Hours report) but doesn't edit them directly.
+	if not frappe.db.exists("Custom DocPerm", {"parent": "Employee Checkin", "role": APPROVER_ROLE}):
+		frappe.get_doc(
+			{
+				"doctype": "Custom DocPerm",
+				"parent": "Employee Checkin",
+				"parenttype": "DocType",
+				"parentfield": "permissions",
+				"role": APPROVER_ROLE,
+				"permlevel": 0,
+				"read": 1,
+				"report": 1,
+				"export": 1,
+				"print": 1,
+			}
+		).insert(ignore_permissions=True)
 	frappe.clear_cache(doctype="Employee Checkin")
 
 	settings = frappe.get_single("Timeclock Settings")
