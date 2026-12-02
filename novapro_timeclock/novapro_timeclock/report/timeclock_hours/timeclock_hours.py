@@ -86,20 +86,37 @@ def rows(from_date, to_date, employee=None):
 			"overtime_hours": 0,
 			"pending_overtime": 0,
 		}
-		if first_in and last_out and last_out > first_in:
-			paid_from = max(first_in + buffer, start)
-			paid_to = min(last_out, end) if last_out <= end + grace else end
-			row["paid_from"], row["paid_to"] = clock(paid_from), clock(paid_to)
-			row["regular_hours"] = hours(paid_to - paid_from)
-			if last_out > end + grace:
-				req = overtime.get((emp, day))
-				if req and req.status == "Approved":
-					row["overtime_hours"] = hours(get_datetime(req.requested_time) - end)
-				else:
-					row["pending_overtime"] = hours(last_out - end)
+		worked = paid_stretches(logs, start, end, buffer)
+		if worked:
+			row["paid_from"], row["paid_to"] = clock(worked[0][0]), clock(worked[-1][1])
+			row["regular_hours"] = round(sum(hours(b - a) for a, b in worked), 2)
+		if last_out and last_out > end + grace:
+			req = overtime.get((emp, day))
+			if req and req.status == "Approved":
+				row["overtime_hours"] = hours(get_datetime(req.requested_time) - end)
+			else:
+				row["pending_overtime"] = hours(last_out - end)
 		row["total_hours"] = round(row["regular_hours"] + row["overtime_hours"], 2)
 		out.append(row)
 	return out
+
+
+def paid_stretches(logs, start, end, buffer):
+	"""Paid (from, to) stretches for one day: each IN to the next OUT, so a lunch punched out
+	and back in isn't paid. Paid time starts `buffer` after the day's first punch-in and is
+	kept inside the shift; time past the shift end is overtime, handled separately."""
+	stretches, opened, first = [], None, True
+	for p in logs:
+		t = get_datetime(p.time)
+		if p.log_type == "IN" and opened is None:
+			opened = t + buffer if first else t
+			first = False
+		elif p.log_type == "OUT" and opened is not None:
+			a, b = max(opened, start), min(t, end)
+			if b > a:
+				stretches.append((a, b))
+			opened = None
+	return stretches
 
 
 def logs_name(logs):
