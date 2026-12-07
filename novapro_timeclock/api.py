@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 import frappe
 from frappe import _
-from frappe.utils import get_datetime, getdate, now_datetime, to_timedelta
+from frappe.utils import add_days, cint, get_datetime, getdate, now_datetime, to_timedelta
 
 
 
@@ -102,12 +102,86 @@ def qr_punch(token, note=None):
 			"employee": employee.name,
 			"log_type": log_type,
 			"time": now_datetime(),
-			"daily_note": (note or "").strip() if log_type == "OUT" else None,
+			"daily_note": (note or "").strip() or None,
 		}
 	)
 	with punch_method("Shop QR"):
 		doc.insert(ignore_permissions=True)
 	return {"name": doc.name, "log_type": log_type, "time": doc.time}
+
+
+@frappe.whitelist()
+def my_punches(days=14):
+	"""The signed-in employee's punches for the last `days` days, newest first, each with its
+	latest time correction request (if any)."""
+	employee = session_employee()
+	since = add_days(getdate(), -(min(max(cint(days), 1), 62) - 1))
+	punches = frappe.get_all(
+		"Employee Checkin",
+		filters={"employee": employee.name, "time": [">=", since]},
+		fields=["name", "log_type", "time", "daily_note", "punch_method"],
+		order_by="time desc",
+	)
+	changes = {}
+	for r in frappe.get_all(
+		"Time Change Request",
+		filters={"employee": employee.name, "request_type": "Time Correction", "checkin": ["is", "set"]},
+		fields=["name", "checkin", "requested_time", "status"],
+		order_by="creation desc",
+	):
+		changes.setdefault(r.checkin, r)
+	for p in punches:
+		p.change = changes.get(p.name)
+	return punches
+
+
+@frappe.whitelist(methods=["POST"])
+def update_punch(checkin, note=None, new_time=None, reason=None):
+	"""Save the note on one of your own punches right away, and send a time change to the approver."""
+	employee = session_employee()
+	punch = frappe.db.get_value(
+		"Employee Checkin", checkin, ["name", "employee", "log_type", "time", "daily_note"], as_dict=True
+	)
+	if not punch or punch.employee != employee.name:
+		frappe.throw(_("You can only change your own punches."), frappe.PermissionError)
+
+	result = {"note_saved": False, "request": None}
+	if note is not None:
+		note = note.strip() or None
+		if note != (punch.daily_note or None):
+			frappe.db.set_value("Employee Checkin", punch.name, "daily_note", note)
+			result["note_saved"] = True
+
+	if new_time:
+		requested = get_datetime(new_time).replace(second=0, microsecond=0)
+		if requested != get_datetime(punch.time).replace(second=0, microsecond=0):
+			reason = (reason or "").strip()
+			if not reason:
+				frappe.throw(_("Say why the time should change, so Mark can approve it."))
+			pending = frappe.db.get_value(
+				"Time Change Request", {"checkin": punch.name, "status": "Pending"}
+			)
+			if pending:
+				req = frappe.get_doc("Time Change Request", pending)
+				req.requested_time = requested
+				req.reason = reason
+				req.save(ignore_permissions=True)
+			else:
+				req = frappe.get_doc(
+					{
+						"doctype": "Time Change Request",
+						"employee": employee.name,
+						"date": getdate(punch.time),
+						"request_type": "Time Correction",
+						"log_type": punch.log_type,
+						"checkin": punch.name,
+						"original_time": punch.time,
+						"requested_time": requested,
+						"reason": reason,
+					}
+				).insert(ignore_permissions=True)
+			result["request"] = req.name
+	return result
 
 
 def flag_overtime(doc, method=None):
