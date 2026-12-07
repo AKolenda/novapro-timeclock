@@ -216,14 +216,21 @@ def update_punch(checkin, note=None, new_time=None, reason=None):
 	return result
 
 
+def badge_digits(code):
+	"""A badge code without its optional "Npro" prefix: the shop's existing time cards carry
+	just the digits (2637), the printed badges the full code (Npro2637)."""
+	code = (code or "").strip().lower()
+	return code[4:] if code.startswith("npro") else code
+
+
 def badge_employee(code):
 	"""The active employee whose Time Clock Badge Code matches `code`, or None."""
-	code = (code or "").strip().lower()
+	code = badge_digits(code)
 	if not code:
 		return None
 	for e in frappe.get_all("Employee", filters={"status": "Active"}, fields=["name", "employee_name"]):
-		stored = get_decrypted_password("Employee", e.name, "timeclock_code", raise_exception=False)
-		if stored and hmac.compare_digest(stored.strip().lower(), code):
+		stored = badge_digits(get_decrypted_password("Employee", e.name, "timeclock_code", raise_exception=False))
+		if stored and hmac.compare_digest(stored, code):
 			return e
 	return None
 
