@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, get_datetime, getdate, now_datetime, to_timedelta
+from frappe.utils import add_days, cint, flt, get_datetime, get_last_day, getdate, now_datetime, to_timedelta
 
 
 
@@ -111,14 +111,17 @@ def qr_punch(token, note=None):
 
 
 @frappe.whitelist()
-def my_punches(days=14):
-	"""The signed-in employee's punches for the last `days` days, newest first, each with its
-	latest time correction request (if any)."""
+def my_punches(days=14, day=None):
+	"""The signed-in employee's punches for the last `days` days (or just `day`), newest first,
+	each with its latest time correction request (if any)."""
 	employee = session_employee()
-	since = add_days(getdate(), -(min(max(cint(days), 1), 62) - 1))
+	if day:
+		time_filter = ["between", [getdate(day), getdate(day)]]
+	else:
+		time_filter = [">=", add_days(getdate(), -(min(max(cint(days), 1), 62) - 1))]
 	punches = frappe.get_all(
 		"Employee Checkin",
-		filters={"employee": employee.name, "time": [">=", since]},
+		filters={"employee": employee.name, "time": time_filter},
 		fields=["name", "log_type", "time", "daily_note", "punch_method"],
 		order_by="time desc",
 	)
@@ -133,6 +136,33 @@ def my_punches(days=14):
 	for p in punches:
 		p.change = changes.get(p.name)
 	return punches
+
+
+@frappe.whitelist()
+def my_hours(month=None):
+	"""Paid hours per day for the signed-in employee in the month containing `month`, worked out
+	the same way as the Timeclock Hours report."""
+	from novapro_timeclock.novapro_timeclock.report.timeclock_hours.timeclock_hours import rows
+
+	employee = session_employee()
+	first = getdate(month or getdate()).replace(day=1)
+	last = get_last_day(first)
+	days = {}
+	for r in rows(first, last, employee.name):
+		days[str(r["date"])] = {
+			"regular": flt(r["regular_hours"], 2),
+			"overtime": flt(r["overtime_hours"], 2),
+			"pending_overtime": flt(r["pending_overtime"], 2),
+			"total": flt(r["total_hours"], 2),
+		}
+	return {
+		"month": str(first),
+		"days": days,
+		"regular": flt(sum(d["regular"] for d in days.values()), 2),
+		"overtime": flt(sum(d["overtime"] for d in days.values()), 2),
+		"pending_overtime": flt(sum(d["pending_overtime"] for d in days.values()), 2),
+		"total": flt(sum(d["total"] for d in days.values()), 2),
+	}
 
 
 @frappe.whitelist(methods=["POST"])
