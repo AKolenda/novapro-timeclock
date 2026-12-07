@@ -4,7 +4,7 @@ from hrms.hr.doctype.employee_checkin.employee_checkin import EmployeeCheckin
 
 # Roles allowed to enter or edit punches at any time; everyone else punches at server time.
 MANAGER_ROLES = {"System Manager", "HR Manager", "HR User", "Time Approver"}
-TRUSTED_METHODS = {"Shop QR", "Approved correction"}
+TRUSTED_METHODS = {"Shop QR", "Badge QR", "Approved correction"}
 
 
 def trusted_method():

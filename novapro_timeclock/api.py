@@ -5,6 +5,8 @@ from datetime import datetime, timedelta
 
 import frappe
 from frappe import _
+from frappe.rate_limiter import rate_limit
+from frappe.utils.password import get_decrypted_password
 from frappe.utils import add_days, cint, flt, get_datetime, get_last_day, getdate, now_datetime, to_timedelta
 
 
@@ -212,6 +214,59 @@ def update_punch(checkin, note=None, new_time=None, reason=None):
 				).insert(ignore_permissions=True)
 			result["request"] = req.name
 	return result
+
+
+def badge_employee(code):
+	"""The active employee whose Time Clock Badge Code matches `code`, or None."""
+	code = (code or "").strip().lower()
+	if not code:
+		return None
+	for e in frappe.get_all("Employee", filters={"status": "Active"}, fields=["name", "employee_name"]):
+		stored = get_decrypted_password("Employee", e.name, "timeclock_code", raise_exception=False)
+		if stored and hmac.compare_digest(stored.strip().lower(), code):
+			return e
+	return None
+
+
+BADGE_NETWORK_PROBLEM = "Badge punches only work on the shop's network. Connect to the shop Wi-Fi and scan again."
+BADGE_UNKNOWN = "That badge isn't registered. Ask Mark to set it up."
+
+
+@frappe.whitelist()
+@rate_limit(limit=30, seconds=60)
+def badge_status(code):
+	employee = badge_employee(code)
+	if not employee:
+		return {"problem": _(BADGE_UNKNOWN)}
+	return {
+		"employee_name": employee.employee_name,
+		"next_log_type": next_log_type(employee.name),
+		"problem": None if on_shop_network() else _(BADGE_NETWORK_PROBLEM),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+@rate_limit(limit=30, seconds=60)
+def badge_punch(code, note=None):
+	employee = badge_employee(code)
+	if not employee:
+		frappe.throw(_(BADGE_UNKNOWN))
+	if not on_shop_network():
+		frappe.throw(_(BADGE_NETWORK_PROBLEM))
+	log_type = next_log_type(employee.name)
+	doc = frappe.new_doc("Employee Checkin")
+	doc.update(
+		{
+			"employee": employee.name,
+			"log_type": log_type,
+			"time": now_datetime(),
+			"daily_note": (note or "").strip() or None,
+			"scanned_by": frappe.session.user,
+		}
+	)
+	with punch_method("Badge QR"):
+		doc.insert(ignore_permissions=True)
+	return {"employee_name": employee.employee_name, "log_type": log_type, "time": doc.time}
 
 
 def flag_overtime(doc, method=None):

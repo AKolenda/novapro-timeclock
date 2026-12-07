@@ -27,12 +27,29 @@ def setup():
 					"insert_after": "punch_method",
 				},
 				{
+					"fieldname": "scanned_by",
+					"label": "Badge Scanned By",
+					"fieldtype": "Link",
+					"options": "User",
+					"read_only": 1,
+					"insert_after": "client_ip",
+				},
+				{
 					"fieldname": "daily_note",
 					"label": "What I worked on",
 					"fieldtype": "Small Text",
 					"insert_after": "client_ip",
 				},
-			]
+			],
+			"Employee": [
+				{
+					"fieldname": "timeclock_code",
+					"label": "Time Clock Badge Code",
+					"fieldtype": "Password",
+					"description": "Printed as a QR code on the employee's badge. Scanning it on the shop network punches them in or out.",
+					"insert_after": "attendance_device_id",
+				},
+			],
 		},
 		update=True,
 	)
