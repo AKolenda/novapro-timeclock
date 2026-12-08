@@ -19,3 +19,5 @@ doc_events = {
 		"after_insert": "novapro_timeclock.api.flag_overtime",
 	},
 }
+
+scheduler_events = {"daily": ["novapro_timeclock.holidays.sync_holidays"]}
