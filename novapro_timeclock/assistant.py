@@ -27,10 +27,12 @@ EXTRA_DOCTYPES = {
 	"Employee Group",
 	"Holiday List",
 }
+SETTINGS_DOCTYPES = {"HR Settings", "Timeclock Settings"}
 HR_MODULES = {"HR", "NovaPro Timeclock"}
 # Never returned, whatever the doctype says.
 HIDDEN_FIELDS = {("Timeclock Settings", "qr_token")}
 OPERATORS = {"=", "!=", ">", "<", ">=", "<=", "like", "not like", "in", "not in", "between", "is"}
+COUNT = {"COUNT": "*", "as": "count"}
 STANDARD_FIELDS = {"name", "creation", "modified", "owner", "modified_by", "docstatus", "idx"}
 
 
@@ -107,7 +109,7 @@ def overview():
 	guard()
 	now = now_datetime()
 	day = getdate(now)
-	status_counts = frappe.get_all("Employee", fields=["status", "count(name) as count"], group_by="status")
+	status_counts = frappe.get_all("Employee", fields=["status", COUNT], group_by="status")
 	active = frappe.get_all(
 		"Employee",
 		filters={"status": "Active"},
@@ -307,6 +309,8 @@ def doctypes(doctype=None):
 	)
 	out = []
 	for d in names:
+		if d.issingle and d.name not in SETTINGS_DOCTYPES:
+			continue  # desk tools (Employee Attendance Tool, Leave Control Panel) hold no records
 		count = None if d.issingle else frappe.db.count(d.name)
 		if count == 0:
 			continue
@@ -351,12 +355,12 @@ def records(doctype, filters=None, fields=None, order_by=None, group_by=None, li
 		groups = frappe.get_all(
 			doctype,
 			filters=where,
-			fields=[f"`{group_by}` as value", "count(name) as count"],
+			fields=[group_by, COUNT],
 			group_by=group_by,
-			order_by="count desc",
 			limit=MAX_ROWS,
 		)
-		return {"doctype": doctype, "group_by": group_by, "groups": [plain_row(g) for g in groups], "total": sum(g.count for g in groups)}
+		groups = sorted(({"value": plain(g.get(group_by)), "count": g.count} for g in groups), key=lambda g: -g["count"])
+		return {"doctype": doctype, "group_by": group_by, "groups": groups, "total": sum(g["count"] for g in groups)}
 	if isinstance(fields, str):
 		fields = frappe.parse_json(fields) if fields.strip().startswith("[") else [x.strip() for x in fields.split(",")]
 	if fields:
