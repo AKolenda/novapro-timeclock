@@ -27,7 +27,7 @@ add_to_apps_screen = [
 	{
 		"name": "novapro_timeclock",
 		"logo": "/files/time-approvals-icon.svg",
-		"title": "Time Approvals",
+		"title": "Approvals",
 		"route": "/desk/time-approvals",
 		"has_permission": "novapro_timeclock.approvals.can_approve",
 	}
