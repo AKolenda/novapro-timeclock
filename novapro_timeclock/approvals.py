@@ -13,6 +13,10 @@ FIELDS = [
 ]
 
 
+def can_approve():
+	return is_manager()
+
+
 def require_approver():
 	if not is_manager():
 		frappe.throw(_("Only the time approver can see this page."), frappe.PermissionError)

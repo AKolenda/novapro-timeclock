@@ -151,6 +151,7 @@ const STYLE = `
 .time-approvals .ta-row-what, .time-approvals .ta-row-by { color: var(--text-muted); font-size: var(--text-sm); }
 .time-approvals .ta-status { justify-self: start; }
 @media (max-width: 640px) {
+	.time-approvals { padding-left: 12px; padding-right: 12px; }
 	.time-approvals .ta-card { flex-direction: column; align-items: stretch; }
 	.time-approvals .ta-actions .btn { flex: 1; }
 	.time-approvals .ta-row { grid-template-columns: 80px 1fr; }

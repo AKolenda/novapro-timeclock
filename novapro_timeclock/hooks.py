@@ -21,3 +21,14 @@ doc_events = {
 }
 
 scheduler_events = {"daily": ["novapro_timeclock.holidays.sync_holidays"]}
+
+# The desk home's apps screen: Time Approvals for whoever approves time.
+add_to_apps_screen = [
+	{
+		"name": "novapro_timeclock",
+		"logo": "/files/time-approvals-icon.svg",
+		"title": "Time Approvals",
+		"route": "/desk/time-approvals",
+		"has_permission": "novapro_timeclock.approvals.can_approve",
+	}
+]

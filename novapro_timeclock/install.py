@@ -110,7 +110,7 @@ def setup():
 
 def setup_navigation():
 	"""Put Time Approvals where the approver looks: right under Home in the HR Setup sidebar,
-	and as an icon on the desk home. Never fails a migrate over navigation."""
+	and on the desk home's apps screen. Never fails a migrate over navigation."""
 	try:
 		add_to_hr_sidebar()
 	except Exception:
@@ -156,22 +156,23 @@ def add_to_hr_sidebar():
 	doc.save(ignore_permissions=True)
 
 
+ICON_FILE = "time-approvals-icon.svg"
+ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2e2e36"/><circle cx="32" cy="33" r="17" fill="none" stroke="#e2ae52" stroke-width="5"/><path d="M32 23v11l7 5" fill="none" stroke="#e2ae52" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>"""
+
+
+def icon_url():
+	"""A public file, so the desk can show it without an asset build."""
+	url = f"/files/{ICON_FILE}"
+	if not frappe.db.exists("File", {"file_url": url}):
+		frappe.get_doc(
+			{"doctype": "File", "file_name": ICON_FILE, "is_private": 0, "content": ICON_SVG.encode()}
+		).insert(ignore_permissions=True)
+	return url
+
+
 def add_desktop_icon():
+	"""The apps screen shows Time Approvals from hooks.add_to_apps_screen; its logo is this file.
+	A Desktop Icon row from an earlier version did nothing there, so it goes."""
+	icon_url()
 	if frappe.db.exists("Desktop Icon", "Time Approvals"):
-		return
-	icon = frappe.new_doc("Desktop Icon")
-	icon.update(
-		{
-			"label": "Time Approvals",
-			"icon_type": "Link",
-			"link_type": "External",
-			"link": f"/desk/{APPROVALS_PAGE}",
-			"icon": "clock",
-			"app": "novapro_timeclock",
-			"standard": 0,
-			"hidden": 0,
-		}
-	)
-	for role in (APPROVER_ROLE, "HR Manager", "System Manager"):
-		icon.append("roles", {"role": role})
-	icon.insert(ignore_permissions=True)
+		frappe.delete_doc("Desktop Icon", "Time Approvals", ignore_permissions=True, force=True)
