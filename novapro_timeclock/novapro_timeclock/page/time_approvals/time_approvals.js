@@ -9,7 +9,6 @@ frappe.pages["time-approvals"].on_page_load = function (wrapper) {
 	page.add_menu_item(__("All requests"), () => frappe.set_route("List", "Time Change Request"));
 	const board = new TimeApprovals(page);
 	wrapper.time_approvals = board;
-	board.load();
 	// Keep the list current while it's open: a new request or a decision made elsewhere shows up.
 	frappe.realtime.on("list_update", (data) => {
 		if (data && data.doctype === "Time Change Request" && frappe.get_route_str() === "time-approvals") board.load();
