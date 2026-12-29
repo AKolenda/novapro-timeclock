@@ -41,21 +41,7 @@ def hours(delta):
 	return round(max(delta.total_seconds(), 0) / 3600, 2)
 
 
-def rows(from_date, to_date, employee=None):
-	s = settings()
-	buffer = timedelta(minutes=s.start_buffer_minutes or 0)
-	grace = timedelta(minutes=s.overtime_grace_minutes or 0)
-
-	employee_filter = {"employee": employee} if employee else {}
-	punches = frappe.get_all(
-		"Employee Checkin",
-		filters={"time": ["between", [from_date, to_date]], **employee_filter},
-		fields=["employee", "employee_name", "log_type", "time", "punch_method", "daily_note"],
-		order_by="time asc",
-	)
-	if not punches:
-		return []
-
+def _overtime_requests(from_date, to_date, employee_filter):
 	overtime = {}
 	for r in frappe.get_all(
 		"Time Change Request",
@@ -68,11 +54,26 @@ def rows(from_date, to_date, employee=None):
 		fields=["employee", "date", "status", "requested_time"],
 	):
 		overtime[(r.employee, getdate(r.date))] = r
+	return overtime
 
+
+def rows(from_date, to_date, employee=None):
+	s = settings()
+	buffer = timedelta(minutes=s.start_buffer_minutes or 0)
+	grace = timedelta(minutes=s.overtime_grace_minutes or 0)
+
+	employee_filter = {"employee": employee} if employee else {}
+	punches = frappe.get_all(
+		"Employee Checkin",
+		filters={"time": ["between", [from_date, to_date]], **employee_filter},
+		fields=["employee", "employee_name", "log_type", "time", "punch_method", "daily_note"],
+		order_by="time asc",
+	)
 	days = defaultdict(list)
 	for p in punches:
 		days[(p.employee, getdate(p.time))].append(p)
 
+	overtime = None
 	out = []
 	for (emp, day), logs in sorted(days.items(), key=lambda kv: (kv[0][1], logs_name(kv[1]))):
 		start, end = shift_bounds(day, s)
@@ -97,6 +98,8 @@ def rows(from_date, to_date, employee=None):
 			row["paid_from"], row["paid_to"] = clock(worked[0][0]), clock(worked[-1][1])
 			row["regular_hours"] = round(sum(hours(b - a) for a, b in worked), 2)
 		if last_out and last_out > end + grace:
+			if overtime is None:
+				overtime = _overtime_requests(from_date, to_date, employee_filter)
 			req = overtime.get((emp, day))
 			if req and req.status == "Approved":
 				row["overtime_hours"] = hours(get_datetime(req.requested_time) - end)
