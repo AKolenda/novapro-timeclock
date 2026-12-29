@@ -127,10 +127,17 @@ def my_punches(days=14, day=None):
 		fields=["name", "log_type", "time", "daily_note", "punch_method"],
 		order_by="time desc",
 	)
+	if not punches:
+		return punches
+
 	changes = {}
 	for r in frappe.get_all(
 		"Time Change Request",
-		filters={"employee": employee.name, "request_type": "Time Correction", "checkin": ["is", "set"]},
+		filters={
+			"employee": employee.name,
+			"request_type": "Time Correction",
+			"checkin": ["in", [p.name for p in punches]],
+		},
 		fields=["name", "checkin", "requested_time", "status"],
 		order_by="creation desc",
 	):
