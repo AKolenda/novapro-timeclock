@@ -46,19 +46,25 @@ def rows(from_date, to_date, employee=None):
 	buffer = timedelta(minutes=s.start_buffer_minutes or 0)
 	grace = timedelta(minutes=s.overtime_grace_minutes or 0)
 
-	filters = {"time": ["between", [from_date, to_date]]}
-	if employee:
-		filters["employee"] = employee
+	employee_filter = {"employee": employee} if employee else {}
 	punches = frappe.get_all(
 		"Employee Checkin",
-		filters=filters,
+		filters={"time": ["between", [from_date, to_date]], **employee_filter},
 		fields=["employee", "employee_name", "log_type", "time", "punch_method", "daily_note"],
 		order_by="time asc",
 	)
+	if not punches:
+		return []
+
 	overtime = {}
 	for r in frappe.get_all(
 		"Time Change Request",
-		filters={"request_type": "Overtime", "date": ["between", [from_date, to_date]], "status": ["!=", "Rejected"]},
+		filters={
+			"request_type": "Overtime",
+			"date": ["between", [from_date, to_date]],
+			"status": ["!=", "Rejected"],
+			**employee_filter,
+		},
 		fields=["employee", "date", "status", "requested_time"],
 	):
 		overtime[(r.employee, getdate(r.date))] = r
